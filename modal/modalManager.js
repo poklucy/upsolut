@@ -2636,21 +2636,83 @@ window.applyKitGoodReplacement = applyKitGoodReplacement;
 window.kitRecalculateActionLotBundleFooter = kitRecalculateActionLotBundleFooter;
 
 /**
- * Из корзины: все слоты detailCat в cookie, где сейчас oldGid, → newGid
- * (строка из N комплектов пересобирается целиком).
+ * Слоты строки комплекта, которые сейчас на экране (до запроса замены).
+ * @return {Array<{slot: string, good_id: number}>}
  */
-function applyKitGoodReplacementForCartRow(detailCatStr, newGoodId, oldGoodId, actionIdOpt) {
+function kitAssemblySlotsForCartReplace(actionId, detailCatStr) {
+    const assembly = window.BasketState && window.BasketState.lastBasketAssembly;
+    const rows = assembly && Array.isArray(assembly.rows) ? assembly.rows : [];
+    const variantKey = window.__KIT_REPLACE_CART_VARIANT_KEY__ || '';
+    for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row || row.kind !== 'promo_bundle') {
+            continue;
+        }
+        if (actionId > 0 && Number(row.action_id) !== actionId) {
+            continue;
+        }
+        if (variantKey && String(row.bundle_variant_key || '') !== String(variantKey)) {
+            continue;
+        }
+        const list = Array.isArray(row.member_slots) ? row.member_slots : [];
+        const line = [];
+        for (let s = 0; s < list.length; s++) {
+            const slot = list[s];
+            if (!slot || String(slot.detail_cat || '') !== String(detailCatStr)) {
+                continue;
+            }
+            const gid = Number(slot.good_id) || 0;
+            if (gid <= 0) {
+                continue;
+            }
+            line.push({
+                slot: slot.slot_index != null ? String(slot.slot_index) : String(line.length),
+                good_id: gid,
+            });
+        }
+        if (line.length) {
+            return line;
+        }
+    }
+    return [];
+}
+
+/**
+ * Из корзины: в cookie меняется только нажатый слот.
+ * Остальные слоты строки перезаписываются тем, что сейчас на экране, чтобы соседний товар не сдвинулся.
+ */
+function applyKitGoodReplacementForCartRow(detailCatStr, newGoodId, oldGoodId, actionIdOpt, slotIndexOpt) {
     let actionId = actionIdOpt != null && actionIdOpt !== '' ? Number(actionIdOpt) : 0;
     if (!actionId) {
         actionId = Number(window.__KIT_ACTION_ID__ || 0);
     }
     const nextGid = Number(newGoodId);
     const prevGid = Number(oldGoodId);
+    const slotStr = slotIndexOpt != null && String(slotIndexOpt) !== '' ? String(slotIndexOpt) : '';
     if (!actionId || !detailCatStr || !nextGid) {
         return;
     }
     const multi = kitDetailMultiselectMap(actionId)[detailCatStr];
-    if (!Array.isArray(multi) || !multi.some(function (x) { return Number(x) === nextGid; })) {
+    const multiKnown = Array.isArray(multi) && multi.length > 0;
+    if (multiKnown && !multi.some(function (x) { return Number(x) === nextGid; })) {
+        return;
+    }
+    const visible = kitAssemblySlotsForCartReplace(actionId, detailCatStr);
+    if (visible.length && slotStr !== '') {
+        const line = {};
+        visible.forEach(function (s) {
+            line[s.slot] = s.slot === slotStr ? nextGid : s.good_id;
+        });
+        if (!Object.prototype.hasOwnProperty.call(line, slotStr)) {
+            line[slotStr] = nextGid;
+        }
+        const map = kitReadPicksMap(actionId);
+        map[detailCatStr] = line;
+        kitSetCookie('action_kit_goods_' + actionId, JSON.stringify(map), 90);
+        return;
+    }
+    if (slotStr !== '') {
+        kitPersistPick(actionId, detailCatStr, slotStr, nextGid);
         return;
     }
     const map = kitReadPicksMap(actionId);
@@ -2671,8 +2733,8 @@ function applyKitGoodReplacementForCartRow(detailCatStr, newGoodId, oldGoodId, a
 }
 
 /**
- * Сколько единиц oldGid заменить в строке корзины (все N комплектов в записи).
- * Берём максимум из assembly / DOM / attr — чтобы устаревший assembly(=1) не бил видимые ×2.
+ * Сколько единиц сдвинуть: число комплектов в строке × штук в нажатой плашке.
+ * Не все штуки того же SKU, если он стоит в нескольких слотах одного набора.
  */
 function resolveCartKitReplaceQty(actionId, oldGid, variantKey, fallbackAttr) {
     const aid = Number(actionId) || 0;
@@ -2693,18 +2755,11 @@ function resolveCartKitReplaceQty(actionId, oldGid, variantKey, fallbackAttr) {
         if (variantKey && String(row.bundle_variant_key || '') !== String(variantKey)) {
             continue;
         }
-        const members = Array.isArray(row.members) ? row.members : [];
-        const m = members.find(function (mm) {
-            return Number(mm && mm.good_id) === gid;
-        });
-        if (!m) {
-            continue;
-        }
-        const tot = Math.max(0, Number(m.qty_total_in_bundles) || 0);
         const bc = Math.max(0, Number(row.bundle_count) || 0);
-        const per = Math.max(0, Number(m.qty_per_bundle_set) || 0);
-        const calc = per > 0 && bc > 0 ? bc * per : tot;
-        fromAssembly = Math.max(fromAssembly, tot, calc, bc);
+        const per = Math.max(1, Number(window.__KIT_REPLACE_PER_SET__ || 0) || 1);
+        if (bc > 0) {
+            fromAssembly = Math.max(fromAssembly, bc * per);
+        }
     }
 
     let fromDom = 0;
@@ -2729,18 +2784,22 @@ function resolveCartKitReplaceQty(actionId, oldGid, variantKey, fallbackAttr) {
         const bcDom = parseInt(String(qEl && qEl.textContent || '').replace(/\D/g, ''), 10) || 0;
         const bcAttr = Math.max(0, Number(rowEl.getAttribute('data-basket-bundle-count') || 0));
         const bc = Math.max(bcDom, bcAttr);
-        const sameBtns = gid > 0
-            ? rowEl.querySelectorAll(
-                'button[data-modal-scenario="kitGoodReplace"][data-kit-good-id="' + String(gid) + '"]'
-            )
-            : [];
-        const perDom = sameBtns.length > 0
-            ? sameBtns.length
-            : Math.max(1, Number(window.__KIT_REPLACE_PER_SET__ || 0) || 1);
+        const perDom = Math.max(1, Number(window.__KIT_REPLACE_PER_SET__ || 0) || 1);
         if (bc > 0) {
             fromDom = Math.max(bc * perDom, bc);
         }
-        const btn = sameBtns.length ? sameBtns[0] : null;
+        const slotAttr = window.__KIT_REPLACE_ACTIVE_SLOT__ != null
+            ? String(window.__KIT_REPLACE_ACTIVE_SLOT__)
+            : '';
+        const btn = slotAttr !== ''
+            ? rowEl.querySelector(
+                'button[data-modal-scenario="kitGoodReplace"][data-kit-slot-index="' + slotAttr + '"]'
+            )
+            : (gid > 0
+                ? rowEl.querySelector(
+                    'button[data-modal-scenario="kitGoodReplace"][data-kit-good-id="' + String(gid) + '"]'
+                )
+                : null);
         if (btn) {
             fromDom = Math.max(fromDom, Math.max(0, Number(btn.getAttribute('data-kit-replace-qty') || 0)));
         }
@@ -2972,17 +3031,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     Number(kitReplaceBtn.getAttribute('data-kit-qty-per-set') || 0) || 1,
                 );
                 window.__KIT_REPLACE_PER_SET__ = perSet;
-                // Снимок qty в момент клика «Заменить» (то, что видит пользователь).
-                let capturedQty = Math.max(0, Number(kitReplaceBtn.getAttribute('data-kit-replace-qty') || 0));
-                if (cartRow) {
-                    const qEl = cartRow.querySelector('.cart-quantity');
-                    const bc = Math.max(
-                        parseInt(String((qEl && qEl.textContent) || '').replace(/\D/g, ''), 10) || 0,
-                        Number(cartRow.getAttribute('data-basket-bundle-count') || 0) || 0,
-                    );
-                    capturedQty = Math.max(capturedQty, bc * perSet, bc);
-                }
-                window.__KIT_REPLACE_CART_QTY__ = Math.max(1, capturedQty);
+                // Штуки нажатой плашки × число комплектов. Не количество всей строки SKU и не степпер.
+                const bundleSets = Math.max(
+                    1,
+                    Number(cartRow && cartRow.getAttribute('data-basket-bundle-count') || 0) || 1,
+                );
+                window.__KIT_REPLACE_CART_QTY__ = Math.max(1, bundleSets * perSet);
                 window.startKitGoodReplaceFlow(
                     detailCat,
                     slotIdx,
@@ -3011,7 +3065,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const variantKey = window.__KIT_REPLACE_CART_VARIANT_KEY__ || '';
             if (gid > 0 && dc) {
                 if (fromCart) {
-                    applyKitGoodReplacementForCartRow(String(dc), gid, oldGid, actId);
+                    applyKitGoodReplacementForCartRow(String(dc), gid, oldGid, actId, sl);
                 } else if (typeof window.applyKitGoodReplacement === 'function') {
                     window.applyKitGoodReplacement(String(dc), gid, sl != null ? String(sl) : '0', actId);
                 }
@@ -3020,7 +3074,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 && window.BasketState) {
                 const captured = Math.max(1, Number(window.__KIT_REPLACE_CART_QTY__) || 1);
                 if (typeof window.BasketState.replaceKitGoodInAssemblyRow === 'function') {
-                    window.BasketState.replaceKitGoodInAssemblyRow(actId, oldGid, gid, variantKey)
+                    window.BasketState.replaceKitGoodInAssemblyRow(actId, oldGid, gid, variantKey, sl)
                         .catch(() => {});
                 } else if (typeof window.BasketState.addKitBundle === 'function') {
                     const cartQty = Math.max(
