@@ -892,6 +892,7 @@ const ModalScenarioManager = {
                 }
             }
         },
+
         // Замена позиции в акционном комплекте: альтернативы из multiselect минус товар на карточке, cookie по слоту (см. applyKitGoodReplacement).
         kitGoodReplace: {
             startModalId: 'kitReplaceModal',
@@ -1472,7 +1473,22 @@ const ModalScenarioManager = {
                 }
             }
         },
+
+        mentorMessage: {
+            startModalId: 'mentorMessageModal',
+            steps: {
+                mentorMessageModal: {
+                    onSubmitNext: 'mentorMessageSuccessModal'
+                },
+                mentorMessageSuccessModal: {
+                    onClose: function() {
+                        ModalScenarioManager.finishScenario();
+                    }
+                }
+            }
         },
+        },
+
 
 
     currentScenarioName: null,
