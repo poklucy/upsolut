@@ -5,7 +5,7 @@
 
     /**
      * Автоматическая скидка (t_discount + legacy), как на странице оформления; promoDiscount = 0 в корзине.
-     * t_discount — только на товары вне акций (base=non_action); скидка магазина — на весь заказ (base=full).
+     * t_discount % — товары вне акций (base=non_action); t_discount ₽ и скидка магазина — весь заказ (base=full).
      *
      * @param {number} goodsSubtotal
      * @param {number} promoDiscount
@@ -914,16 +914,9 @@
                             const replaceIdsAttr = replaceIds.length > 1
                                 ? ` data-kit-replace-good-ids="${escAttr(replaceIds.join(','))}"`
                                 : '';
-                            // Вся строка «N комплектов» — один товар: замена SKU на все N наборов, не −1/+1.
-                            const memberTot = members.find((mm) => Math.max(0, Number(mm?.good_id || 0)) === gid);
-                            const perSet = Math.max(1, Number(memberTot?.qty_per_bundle_set || 0) || 1);
-                            const replaceQty = Math.max(
-                                1,
-                                Math.max(0, Number(memberTot?.qty_total_in_bundles || 0))
-                                    || (bundleCount * perSet)
-                                    || bundleCount
-                                    || 1,
-                            );
+                            // Одна плашка на все N комплектов строки: двигаем этот слот, не все штуки того же SKU.
+                            const slotQty = Math.max(1, qv || 1);
+                            const replaceQty = Math.max(1, (bundleCount > 0 ? bundleCount : 1) * slotQty);
                             const replaceBtn = showReplace
                                 ? `<button type="button" class="change background-light-blue"`
                                     + ` data-modal-scenario="kitGoodReplace"`
@@ -932,7 +925,7 @@
                                     + ` data-kit-detail-cat="${detailCat}"`
                                     + ` data-kit-slot-index="${slotIndex}"`
                                     + ` data-kit-good-id="${gid}"`
-                                    + ` data-kit-qty-per-set="${perSet}"`
+                                    + ` data-kit-qty-per-set="${slotQty}"`
                                     + ` data-kit-replace-qty="${replaceQty}"`
                                     + replaceIdsAttr
                                     + `>`
@@ -1853,47 +1846,18 @@
         },
 
         /**
-         * Замена SKU во всех наборах одной строки assembly (qty комплектов × шт. в наборе).
-         * Сначала освежает snapshot с сервера, чтобы не слать −1 при видимых ×2.
+         * Замена одной плашки: двигаем штуки этой плашки × число комплектов строки.
+         * Не qty_total_in_bundles и не число на степпере — у «любые N из списка» три одинаковых SKU
+         * лежат одной строкой, а плашек три, у каждой по 1.
          */
-        async replaceKitGoodInAssemblyRow(actionId, oldGid, newGid, variantKey) {
+        async replaceKitGoodInAssemblyRow(actionId, oldGid, newGid, variantKey, slotIndex) {
             const aid = Math.max(0, Number(actionId) || 0);
             const fromId = Math.max(0, Number(oldGid) || 0);
             const toId = Math.max(0, Number(newGid) || 0);
             if (aid <= 0 || fromId <= 0 || toId <= 0 || fromId === toId) {
                 return this.items;
             }
-            try {
-                await this.refreshBasketFromServer();
-            } catch (e) {
-                /* leave lastBasketAssembly as-is */
-            }
-            let qty = 0;
-            const rows = (this.lastBasketAssembly && Array.isArray(this.lastBasketAssembly.rows))
-                ? this.lastBasketAssembly.rows
-                : [];
             const vKey = variantKey != null ? String(variantKey) : '';
-            rows.forEach((row) => {
-                if (!row || row.kind !== 'promo_bundle') {
-                    return;
-                }
-                if (Number(row.action_id) !== aid) {
-                    return;
-                }
-                if (vKey !== '' && String(row.bundle_variant_key || '') !== vKey) {
-                    return;
-                }
-                const members = Array.isArray(row.members) ? row.members : [];
-                const m = members.find((mm) => Number(mm && mm.good_id) === fromId);
-                if (!m) {
-                    return;
-                }
-                const tot = Math.max(0, Number(m.qty_total_in_bundles) || 0);
-                const bc = Math.max(0, Number(row.bundle_count) || 0);
-                const per = Math.max(0, Number(m.qty_per_bundle_set) || 0);
-                qty = Math.max(qty, tot, (bc > 0 && per > 0) ? bc * per : 0, bc);
-            });
-            // DOM: то, что видит пользователь в степпере строки.
             let rowSel = `[data-basket-assembly="promo_bundle"][data-basket-assembly-action-id="${aid}"]`;
             if (vKey !== '') {
                 const safe = vKey.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
@@ -1901,24 +1865,16 @@
             }
             const rowEl = document.querySelector(rowSel)
                 || document.querySelector(`[data-basket-assembly="promo_bundle"][data-basket-assembly-action-id="${aid}"]`);
-            if (rowEl) {
-                const qEl = rowEl.querySelector('.cart-quantity');
-                const bcDom = parseInt(String((qEl && qEl.textContent) || '').replace(/\D/g, ''), 10) || 0;
-                const bcAttr = Math.max(0, Number(rowEl.getAttribute('data-basket-bundle-count') || 0));
-                const bc = Math.max(bcDom, bcAttr);
-                const perBtn = rowEl.querySelector(
-                    `button[data-modal-scenario="kitGoodReplace"][data-kit-good-id="${fromId}"]`
-                );
-                const per = Math.max(
-                    1,
-                    Number(perBtn && perBtn.getAttribute('data-kit-qty-per-set') || 0) || 1,
-                );
-                const attrTot = Math.max(0, Number(perBtn && perBtn.getAttribute('data-kit-replace-qty') || 0));
-                if (bc > 0) {
-                    qty = Math.max(qty, bc * per, attrTot, bc);
-                }
-            }
-            qty = Math.max(1, qty);
+            const slotSel = slotIndex != null && String(slotIndex) !== ''
+                ? `button[data-modal-scenario="kitGoodReplace"][data-kit-slot-index="${String(slotIndex)}"]`
+                : `button[data-modal-scenario="kitGoodReplace"][data-kit-good-id="${fromId}"]`;
+            const perBtn = rowEl ? rowEl.querySelector(slotSel) : null;
+            const slotQty = Math.max(1, Number(perBtn && perBtn.getAttribute('data-kit-qty-per-set') || 0) || 1);
+            const bundleCount = Math.max(
+                1,
+                Number(rowEl && rowEl.getAttribute('data-basket-bundle-count') || 0) || 1,
+            );
+            const qty = Math.max(1, bundleCount * slotQty);
             const deltas = {};
             deltas[String(fromId)] = -qty;
             deltas[String(toId)] = qty;

@@ -344,6 +344,24 @@
     }
 }
 
+/* Ряд «с этим товаром покупают»: слайды одной высоты, кнопка внизу карточки.
+   Иначе длинное название увеличивает слайд, и «Добавить в корзину» оказывается ниже соседних. */
+@media (min-width: 769px) {
+    .swiper-more {
+        .swiper-wrapper {
+            align-items: stretch;
+            height: auto;
+        }
+        .swiper-slide {
+            height: auto;
+            align-self: stretch;
+        }
+        .card-footer {
+            margin-top: auto;
+        }
+    }
+}
+
 .swiper-reviews{
     width: 100%;
     height: 100%;
