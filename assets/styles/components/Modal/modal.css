@@ -19,7 +19,7 @@
         white-space: pre-line;
     }
     .modal-content {
-        background-color: var(--color-white);
+        background-color: var(--color-white) !important;
         /*position: absolute;*/
         /*top: 50%;*/
         /*left: 50%;*/
@@ -646,6 +646,61 @@ height: 140px;
     }
 }
 
+
+.mentor-modal{
+    .mentor-recipient{
+        display: flex;
+        gap:10px;
+        flex-direction: column;
+    }
+    .modal-buttons{
+        display: flex;
+        gap: 10px;
+    }
+    .mentor-recipient-label, .mentor-message-label, .char-counter{
+        opacity: 60%;
+    }
+    .mentor-message-label{
+        padding-bottom: 10px;
+    }
+    .char-counter{
+        padding-top: 15px;
+    }
+    .mentor-recipient-name{
+        font-weight: 600;
+    }
+    .buttonGrey{
+        color: var(--color-black);
+    }
+}
+
+.mentor-contacts-modal{
+    .mentor-contacts{
+        display: flex;
+        flex-direction: column;
+        gap:20px;
+    }
+    .mentor-contact{
+        display: flex;
+        flex-direction: row;
+        gap: 30px;
+    }
+    a{
+        font-weight: 600;
+    }
+    .modal-content{
+        max-width: 400px;
+    }
+    .mentor-contact-info{
+        display: flex;
+        flex-direction: column;
+        gap:10px;
+    }
+    .mentor-contact-label{
+        opacity: 60%;
+    }
+}
+
 @media (max-width: 768px) {
    .modal{
        .close {
@@ -716,6 +771,13 @@ height: 140px;
         padding: 0 16px;
         .modal-content {
             max-width: 100%;
+        }
+    }
+    .mentor-modal{
+        .modal-buttons{
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
         }
     }
 }
