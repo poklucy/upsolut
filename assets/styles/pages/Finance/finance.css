@@ -264,11 +264,17 @@
         .bonus-title-main:before{
             background-color: var(--color-primary);
         }
-        .bonus-title-new:before{
-            background-color: var(--color-yellow);
+        .bonus-title-achieve:before{
+            background-color: var(--color-blue);
         }
-        .bonus-title-recommender:before{
-            background-color: var(--color-orange);
+        .bonus-title-development:before{
+            background-color: #7A9A00;
+        }
+        .bonus-title-leadership:before{
+            background-color: var(--color-red);
+        }
+        .bonus-title-pool:before{
+            background-color: var(--color-yellow);
         }
         .bonus-title-recommender:before{
             background-color: var(--color-orange);
