@@ -235,7 +235,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const dropdowns = document.querySelectorAll('.diagram-dropdown');
 
     dropdowns.forEach(function(element) {
-        new Choices(element, {
+        element._choicesInstance = new Choices(element, {
             searchEnabled: false,
             itemSelectText: '',
             shouldSort: false,

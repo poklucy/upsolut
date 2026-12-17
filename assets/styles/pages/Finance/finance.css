@@ -138,14 +138,73 @@
         align-items: center;
         gap: 60px;
     }
+    .neo-bonus-stats{
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 40px;
+        scroll-margin-top: 96px;
+    }
+    .finance-tabs .period-month{
+        width: 169px;
+        flex: none;
+        min-width: 0;
+    }
+    .finance-tabs .period-month .choices,
+    .finance-tabs .period-month .choices__inner{
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+    .finance-tabs .period-month .choices__list--single .choices__item{
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .finance-tabs .choices__list--dropdown .choices__item--disabled{
+        display: block !important;
+        opacity: 0.4;
+        pointer-events: none;
+    }
+    .neo-bonus-stats .tab-labels{
+        margin-bottom: 30px;
+    }
+    .neo-bonus-stats #bonus-tab-types:checked ~ .tab-labels label[for="bonus-tab-types"],
+    .neo-bonus-stats #bonus-tab-gens:checked ~ .tab-labels label[for="bonus-tab-gens"]{
+        background: var(--color-primary);
+        color: var(--color-white);
+    }
+    .neo-bonus-stats .neo-bonus-pane{
+        display: none;
+        flex-direction: column;
+        justify-content: space-between;
+        width: 100%;
+        flex: 1;
+        gap: 40px;
+    }
+    .neo-bonus-stats #bonus-tab-types:checked ~ .neo-bonus-layout .neo-bonus-pane-types,
+    .neo-bonus-stats #bonus-tab-gens:checked ~ .neo-bonus-layout .neo-bonus-pane-gens{
+        display: flex;
+    }
     .bonus-diagram{
-        height: 100%;
+        width: 320px;
+        min-width: 320px;
+        height: 320px;
+        flex: none;
         img{
             min-width: 320px;
             height: 320px;
             border-radius: 50%;
             object-fit: contain;
         }
+    }
+    .neo-bonus-pie{
+        width: 320px;
+        height: 320px;
+    }
+    .neo-bonus-pie.is-empty{
+        border-radius: 50%;
+        background: var(--color-grey);
     }
     .bonus-info-container{
         display: flex;
@@ -276,6 +335,13 @@
         .bonus-container{
             flex-direction: column;
         }
+        .bonus-diagram,
+        .neo-bonus-pie,
+        .neo-bonus-pie.is-empty{
+            width: 260px;
+            min-width: 260px;
+            height: 260px;
+        }
         .finance-tabs{
             position: relative;
             top:0;
@@ -283,6 +349,9 @@
             right: unset;
             margin-bottom: 40px;
             .choices{
+                width: 100%;
+            }
+            .period-month{
                 width: 100%;
             }
         }
