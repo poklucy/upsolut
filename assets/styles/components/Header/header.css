@@ -247,8 +247,9 @@
         position: absolute;
         top: 5px;
         right: 5px;
-        width: 15px;
+        min-width: 15px;
         height: 17px;
+        padding: 0 3px;
         border-radius: 50%;
         background-color: var(--color-light-blue);
         color: var(--color-primary);
@@ -256,6 +257,9 @@
         align-items: center;
         justify-content: center;
         font-size: 11px;
+    }
+    .message-counter[hidden]{
+        display: none;
     }
     .buttonLight{
         height: 50px;

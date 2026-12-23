@@ -279,11 +279,28 @@
     width: 45.833vw!important;
     max-width: 100% !important;
     max-height: 80vh;
-    overflow-y: scroll;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
     .message-list{
         display: flex;
         flex-direction: column;
         gap:20px;
+        overflow: auto;
+        min-height: 0;
+        flex: 1 1 auto;
+    }
+    .message-list:has(.message-empty){
+        flex: 0 0 auto;
+        min-height: auto;
+        overflow: hidden;
+    }
+    .remove[hidden]{
+        display: none;
+    }
+    .message-empty{
+        color: var(--color-black);
+        opacity: 0.6;
     }
     .message-header{
         display: flex;
