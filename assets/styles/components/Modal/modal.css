@@ -268,10 +268,17 @@
 }
 
 .settings-modal{
+    .modal-title{
+        padding-right: 36px;
+        max-width: 100%;
+    }
     .checkbox-item{
         display: flex;
         flex-direction: row;
         gap:10px;
+    }
+    .checkbox-item[hidden]{
+        display: none;
     }
 }
 

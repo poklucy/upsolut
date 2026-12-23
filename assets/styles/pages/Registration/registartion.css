@@ -126,9 +126,12 @@
         background-color: var(--color-light-grey);
         display: flex;
         flex-direction: row;
+        align-items: center;
         gap:40px;
         width: 100%;
         .buttonDark{
+            flex: 0 0 217px;
+            width: 217px;
             max-width: 217px;
         }
     }
@@ -136,19 +139,26 @@
         display: flex;
         flex-direction: row;
         justify-content: space-between;
-        width: 100%;
         align-items: center;
+        gap: 20px;
+        flex: 1 1 auto;
+        min-width: 0;
+        width: auto;
     }
     .setting-title{
         font-size: var(--font-size-base);
         font-weight: 600;
-        width: 100%;
-        text-wrap: nowrap;
+        flex: 1 1 auto;
+        min-width: 0;
+        width: auto;
+        text-wrap: wrap;
     }
     .setting-text{
         opacity: 60%;
-        width: 100%;
+        flex: 0 0 auto;
+        width: auto;
         text-align: end;
+        white-space: nowrap;
     }
     .address-list {
         textarea {
@@ -231,10 +241,12 @@
         }
         .settings-item{
             flex-direction: column;
+            align-items: stretch;
             gap:20px;
         }
         .setting-title-container{
             flex-direction: column;
+            align-items: stretch;
             gap:10px;
         }
         .setting-text{
@@ -251,6 +263,10 @@
         }
         .buttonDark{
             max-width: 100% !important;
+        }
+        .settings-item .buttonDark{
+            flex: 0 0 auto;
+            width: 100%;
         }
         .registration-settings{
             display: flex;
