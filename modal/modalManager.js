@@ -2975,6 +2975,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const form = e.target;
         if (!(form instanceof HTMLFormElement)) return;
         if (!form.closest('.modal')) return;
+        if (!form.dataset.scenario && !form.dataset.action) return;
         if (ModalScenarioManager.uiBusy) {
             e.preventDefault();
             e.stopPropagation();

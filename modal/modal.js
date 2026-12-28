@@ -27,7 +27,7 @@ class Modal {
             }
         });
 
-        if (this.form) {
+        if (this.form && typeof this.handleSubmit === 'function') {
             this.form.addEventListener('submit', (e) => {
                 e.preventDefault();
                 e.stopPropagation();

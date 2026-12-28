@@ -118,6 +118,9 @@
         }
         e.preventDefault();
         e.stopPropagation();
+        if (typeof e.stopImmediatePropagation === 'function') {
+            e.stopImmediatePropagation();
+        }
         var typeId = form.querySelector('[name="type_id"]');
         var mailInput = form.querySelector('[name="stat_ismail"]');
         var notifyInput = form.querySelector('[name="stat_isnotify"]');
@@ -145,5 +148,5 @@
                 submit.disabled = false;
             }
         });
-    });
+    }, true);
 })();
